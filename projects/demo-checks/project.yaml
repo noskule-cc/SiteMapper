@@ -9,10 +9,8 @@ project:
     on it; the acceptance workflow for the runner stays sites/sitemapper-demo's
     search-issues.
   kind: test
-  app: sitemapper-demo
-  sites: []                       # the tiers' sites come from the app
   workflows:
-    - search-issues-on-tier.yaml
-  data: []
+    - {file: search-issues-on-tier.yaml, runner: SiteMapper}
+  app: sitemapper-demo
   state: []
   keep: 7d
