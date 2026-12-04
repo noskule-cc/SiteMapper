@@ -224,7 +224,8 @@ def collect_projects():
     for prel, pd_ in tree.iter_projects(PROJECTS):
         py = os.path.join(pd_, "project.yaml")
         p = load(py).get("project") or {}
-        sched = p.get("schedule") or {}
+        trig = p.get("trigger") or {}
+        reads, produces = p.get("reads") or {}, p.get("produces") or {}
         rows.append({
             "dir": prel,
             "group": "/".join(prel.split("/")[:-1]),
@@ -234,14 +235,17 @@ def collect_projects():
             "purpose": oneline(p.get("description"), 600),
             "kind": str(p.get("kind") or ""),
             "app": str(p.get("app") or ""),
-            "sites": [str(s) for s in (p.get("sites") or [])],
-            "schedule": (f'{sched.get("every")} on {sched.get("instance")}'
-                         if sched.get("every") else ""),
-            "dataset": str(p.get("dataset") or ""),
+            "sites": [str(s) for s in (reads.get("sites") or [])],
+            "schedule": (f'{trig.get("every")}'
+                         + (f' from {trig["at"]}' if trig.get("at") else "")
+                         + f' on {trig.get("instance")}' if trig.get("every") else ""),
+            "dataset": ", ".join(str(d) for d in (produces.get("datasets") or [])),
+            "reads_datasets": [str(d) for d in (reads.get("datasets") or [])],
+            "targets": [str(t) for t in (produces.get("targets") or [])],
             "workflows": len(glob.glob(os.path.join(pd_, "workflows", "*.yaml"))),
             # Project-scoped lookup tables people maintain (schema/project.yaml → data:)
             "data": [{"name": str(d), "path": rel(os.path.join(pd_, str(d)))}
-                     for d in (p.get("data") or [])],
+                     for d in (reads.get("data") or [])],
             "state": [str(s) for s in (p.get("state") or [])],
             "path": rel(py),
         })
