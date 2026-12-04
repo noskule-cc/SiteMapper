@@ -11,6 +11,6 @@ project:
   kind: test
   workflows:
     - {file: search-issues-on-tier.yaml, runner: SiteMapper}
-  app: sitemapper-demo
+  app: sitemapper-demo             # the tiers' sites come from the app
   state: []
   keep: 7d
