@@ -60,43 +60,43 @@
          "flow": [
           {
            "label": "Open the issues list (deep-link via url_pattern)",
-           "kind": "step"
+           "kind": "browser"
           },
           {
            "label": "The search box is there (fingerprint anchor, asserted explicitly)",
-           "kind": "step"
+           "kind": "check"
           },
           {
            "label": "Type a term that matches the standing demo issue",
-           "kind": "step"
+           "kind": "browser"
           },
           {
            "label": "Apply the search — typing alone does not filter (page gotcha)",
-           "kind": "step"
+           "kind": "browser"
           },
           {
            "label": "The query was actually submitted: URL carries ?q=",
-           "kind": "step"
+           "kind": "check"
           },
           {
            "label": "The filtered list shows the matching issue",
-           "kind": "step"
+           "kind": "check"
           },
           {
            "label": "Replace the query with a term that matches nothing",
-           "kind": "step"
+           "kind": "browser"
           },
           {
            "label": "Apply the search",
-           "kind": "step"
+           "kind": "browser"
           },
           {
            "label": "The SECOND query was applied too — not a stale first-query URL",
-           "kind": "step"
+           "kind": "check"
           },
           {
            "label": "The empty state renders instead of issue rows (page gotcha)",
-           "kind": "step"
+           "kind": "check"
           }
          ],
          "permissions": [
@@ -150,11 +150,11 @@
          "flow": [
           {
            "label": "Go to the issues list",
-           "kind": "step"
+           "kind": "browser"
           },
           {
            "label": "Type the topic into the issue search",
-           "kind": "step",
+           "kind": "browser",
            "policy": {
             "class": "write",
             "verdict": "ask"
@@ -162,7 +162,7 @@
           },
           {
            "label": "Apply the search — typing alone does not filter (see page gotcha); Enter navigates to ?q=<topic>",
-           "kind": "step",
+           "kind": "browser",
            "policy": {
             "class": "write",
             "verdict": "ask"
@@ -170,19 +170,19 @@
           },
           {
            "label": "Read the FILTERED results list to find similar issues",
-           "kind": "step"
+           "kind": "browser"
           },
           {
            "label": "Present the search results to the user. If similar issues exist, show them and ask whether to still create a new one. If the user declines, STOP HERE — do not …",
-           "kind": "step"
+           "kind": "check"
           },
           {
            "label": "Navigate to the new issue form",
-           "kind": "step"
+           "kind": "browser"
           },
           {
            "label": "Enter the issue title",
-           "kind": "step",
+           "kind": "browser",
            "policy": {
             "class": "write",
             "verdict": "ask"
@@ -190,7 +190,7 @@
           },
           {
            "label": "Enter a default description",
-           "kind": "step",
+           "kind": "browser",
            "policy": {
             "class": "write",
             "verdict": "ask"
@@ -198,7 +198,7 @@
           },
           {
            "label": "Open the labels dropdown",
-           "kind": "step",
+           "kind": "browser",
            "policy": {
             "class": "write",
             "verdict": "ask"
@@ -206,7 +206,7 @@
           },
           {
            "label": "Filter to the selected label",
-           "kind": "step",
+           "kind": "browser",
            "policy": {
             "class": "write",
             "verdict": "ask"
@@ -214,7 +214,7 @@
           },
           {
            "label": "Select the label checkbox",
-           "kind": "step",
+           "kind": "browser",
            "policy": {
             "class": "write",
             "verdict": "ask"
@@ -222,7 +222,7 @@
           },
           {
            "label": "Submit the new issue",
-           "kind": "step",
+           "kind": "browser",
            "policy": {
             "class": "write",
             "verdict": "ask"
