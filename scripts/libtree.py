@@ -24,7 +24,8 @@ A workflow node carries what its page shows, each key omitted when empty:
 
     owner        the runs owner: the project's path under projects/, or the site
     facts        [{"label", "value"}]: mode, effect, trust, persona
-    flow         [{"label", "kind": step|login|person, "detail"?,
+    flow         [{"label", "kind": login|person|browser|script|check|download|step,
+                   "detail"?,
                    "policy"?: {"class", "verdict": allow|ask|deny}}] in run order
     permissions  [{"tier", "class", "verdict", "source"}] per tier of every site
                  the workflow touches; "-" is a site that is no tier of an app.
@@ -75,6 +76,16 @@ def joined(*parts):
 
 
 ACTING = ("click", "input", "key", "download", "script")
+# What a step does, as the host draws it: one shape and icon per kind (TeamOS#75).
+STEP_KINDS = {"script": "script", "assert": "check", "verify": "check", "download": "download",
+              "human": "person"}
+
+
+def step_kind(step):
+    """browser for every action in a page, the others by STEP_KINDS; step for an agent
+    step, which names no action and so may do anything."""
+    action = step.get("action")
+    return STEP_KINDS.get(action, "browser") if action else "step"
 FRAMEWORK_CONFIG = run.FRAMEWORK_ROOT / "config.yaml"
 
 
@@ -165,7 +176,7 @@ def workflow_details(row, apps, policy):
                 person["detail"] = inventory.oneline(step["reason"], 300)
             flow.append(person)
             continue
-        entry = {"label": step_label(step), "kind": "step"}
+        entry = {"label": step_label(step), "kind": step_kind(step)}
         if needed != "read" and step.get("action") in ACTING and sites:
             ref = str(step.get("site") or wf.get("site") or "")
             on = [ref] if ref in sites else sites
