@@ -6,6 +6,11 @@
 # it is a project workflow. Projects live under the projects root
 # (scripts/tree.py), grouped in folders (schema/group.yaml); a folder with a
 # project.yaml is a project, whatever its depth.
+#
+# TWO OWNERS, ONE FILE. The keys every lib and TeamOS share (name, description,
+# kind, trigger, reads, produces, workflows) are defined by the instance's
+# contracts/project.yaml; they are repeated here only so check.py knows them.
+# The rest (app, environments, scripts, keep, state) is SiteMapper's own.
 
 project:
   name: ""                    # Human-readable project name
@@ -20,12 +25,32 @@ project:
   app: ""                     # The app (apps/<app>/app.yaml) whose tiers this
                               # project's workflows declare under `tiers:`.
                               # Required as soon as one workflow does.
-  sites: []                   # Site names this project's workflows READ maps
-                              # of (must exist in sites/). Only that: write
-                              # permission is gated per step, on the policy
-                              # of the site a step resolves to.
-  workflows: []               # Workflow YAML filenames in workflows/, in
-                              # display order
+  trigger:                    # Present: a scheduler runs it; absent: a person
+                              # starts it.
+    every: ""                 #   Interval, e.g. 10m, 1d
+    at: ""                    #   "HH:MM", quoted: the first slot of the day in
+                              #   the instance's local time. Absent: 00:00
+    instance: ""              #   The ONE machine that runs it; its name is in
+                              #   every run id and dataset it writes
+  reads:
+    sites: []                 #   Site names this project's workflows READ maps
+                              #   of (must exist in sites/). Only that: write
+                              #   permission is gated per step, on the policy
+                              #   of the site a step resolves to.
+    datasets: []              #   Datasets under CONNECTOS_DATA a run reads
+    data: []                  #   Reference data PEOPLE maintain and runs read,
+                              #   as files in this folder, e.g. regionen.yaml
+                              #   (PLZ -> team). Listed here so a reviewer can
+                              #   tell a hand-edit from a run's side effect: a
+                              #   run never writes a file listed under data.
+  produces:
+    datasets: []              #   kind: producer only - the dataset(s) this
+                              #   project's runs write, as named by their contract
+    targets: []               #   Places outside the tree a run writes:
+                              #   <provider>:<where>, e.g. ado-wiki:2599
+  workflows:                  # In display order
+    - file: ""                #   A workflow YAML in workflows/
+      runner: ""              #   The lib that runs it, e.g. SiteMapper
 
   environments:               # Per tier of `app`, what a run there needs besides
                               # the site: who it runs as, the test data it
@@ -59,21 +84,6 @@ project:
                               #   Read by the agent; write permission itself
                               #   stays the site policy's (docs/permissions.md).
 
-  schedule:                   # Present: a scheduler runs it; absent: a person
-                              # starts it. One file says how often and where
-                              # (connectOS#15).
-    every: ""                 #   Interval, e.g. 10m, 1d
-    instance: ""              #   The ONE machine that runs it; its name is in
-                              #   every run id and dataset it writes
-
-  dataset: ""                 # kind: producer only - the dataset this
-                              # project's runs write, as named by its contract
-
-  data: []                    # Reference data PEOPLE maintain and runs read,
-                              # as files in this folder, e.g. regionen.yaml
-                              # (PLZ -> team). Listed here so a reviewer can
-                              # tell a hand-edit from a run's side effect: a
-                              # run never writes a file listed under data.
   state: []                   # Files RUNS write and the next run reads (what
                               # past runs learned). Names only: they live in
                               # the state store, never in this folder.

@@ -261,6 +261,11 @@ def schema_map():
     ]
 
 
+# Project keys moved into the shape of the instance's contracts/project.yaml (connectOS#94).
+RETIRED_PROJECT_KEYS = {"schedule": "trigger", "sites": "reads.sites", "data": "reads.data",
+                        "dataset": "produces.datasets"}
+
+
 def retired_policy_keys():
     """settings.policy.safe_to_submit_forms is gone (#66): writes ask on every tier."""
     fails = []
@@ -716,21 +721,30 @@ def check_listings():
 
     for rel, pd_, p in projects():
         py = f"{pd_}/project.yaml"
-        listed = set(p.get("workflows") or [])
+        reads, produces = p.get("reads") or {}, p.get("produces") or {}
+        for old, new in RETIRED_PROJECT_KEYS.items():
+            if old in p:
+                fails.append(f"{show(py)}: `{old}` is retired - use `{new}` "
+                             "(the instance's contracts/project.yaml)")
+        entries = p.get("workflows") or []
+        for w in entries:
+            if not (isinstance(w, dict) and w.get("file") and w.get("runner")):
+                fails.append(f"{show(py)}: workflows entry {w!r} needs `file` and `runner`")
+        listed = {str(w.get("file")) for w in entries if isinstance(w, dict) and w.get("file")}
         actual = {os.path.basename(f) for f in glob.glob(f"{pd_}/workflows/*.yaml")}
         for m in sorted(listed - actual):
             fails.append(f"{show(py)}: workflows lists '{m}' but the file does not exist")
         for m in sorted(actual - listed):
             fails.append(f"{show(py)}: workflows/{m} exists but is not listed")
-        for s in p.get("sites") or []:
+        for s in reads.get("sites") or []:
             if not os.path.isdir(f"sites/{s}"):
-                fails.append(f"{show(py)}: sites references '{s}', which is not a directory under sites/")
+                fails.append(f"{show(py)}: reads.sites references '{s}', which is not a directory under sites/")
         for m in sorted(declared_scripts(p) - scripts_on_disk(pd_)):
             fails.append(f"{show(py)}: scripts declares '{m}' but the file does not exist")
         # People's input is in the folder; what runs learned is in the store.
-        for d in p.get("data") or []:
+        for d in reads.get("data") or []:
             if not os.path.exists(os.path.join(pd_, str(d))):
-                fails.append(f"{show(py)}: data lists '{d}' but the file does not exist")
+                fails.append(f"{show(py)}: reads.data lists '{d}' but the file does not exist")
         for st in p.get("state") or []:
             if os.path.exists(os.path.join(pd_, str(st))):
                 fails.append(f"{show(py)}: state names '{st}', which exists in the project "
@@ -738,12 +752,20 @@ def check_listings():
         if p.get("kind") not in tree.PROJECT_KINDS:
             fails.append(f"{show(py)}: kind is '{p.get('kind') or ''}' — must be one of "
                          f"{', '.join(tree.PROJECT_KINDS)} (schema/project.yaml)")
-        if p.get("kind") == "producer" and not p.get("dataset"):
-            fails.append(f"{show(py)}: kind: producer but no `dataset` — a producer names what it writes")
-        sched = p.get("schedule") or {}
-        if sched and not (sched.get("every") and sched.get("instance")):
-            fails.append(f"{show(py)}: schedule needs both `every` and `instance` "
+        if p.get("kind") == "producer" and not produces.get("datasets"):
+            fails.append(f"{show(py)}: kind: producer but no `produces.datasets` — a producer "
+                         "names what it writes")
+        for t in produces.get("targets") or []:
+            if not re.fullmatch(r"[a-z][a-z0-9-]*:.+", str(t)):
+                fails.append(f"{show(py)}: produces.targets entry '{t}' is not <provider>:<where>")
+        trig = p.get("trigger") or {}
+        if trig and not (trig.get("every") and trig.get("instance")):
+            fails.append(f"{show(py)}: trigger needs both `every` and `instance` "
                          "(the one machine that runs it)")
+        if "at" in trig and not (isinstance(trig["at"], str)
+                                 and re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", trig["at"])):
+            fails.append(f"{show(py)}: trigger.at is {trig['at']!r} — write a quoted \"HH:MM\" "
+                         "(unquoted, YAML reads e.g. 10:30 as the number 630)")
         if p.get("app") and p["app"] not in {n for n, _, _ in apps()}:
             fails.append(f"{show(py)}: app '{p['app']}' has no apps/{p['app']}/app.yaml")
 
