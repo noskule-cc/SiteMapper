@@ -1,0 +1,25 @@
+# Runs docs/tools/check-docs.py on every pull request and on every push to the
+# repository's default branch. Copy to .github/workflows/; see
+# docs/tools/STANDARD_JOBS.md > Check docs.
+#
+# There is no path filter on purpose. The feature-map rule fails when an entry
+# point no longer resolves in the source tree, and a rename can do that without
+# touching a .md file.
+#
+# Markdown lint config belongs to the project, so no lint job ships here.
+name: docs-lint
+
+on:
+  pull_request:
+  push:
+
+jobs:
+  check-docs:
+    # push also fires on feature branches; their pull request covers them.
+    # The default branch is read from the repository, not named here.
+    if: github.event_name == 'pull_request' || github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Structural doc checks
+        run: python docs/tools/check-docs.py

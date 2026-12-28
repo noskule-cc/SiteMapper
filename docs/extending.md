@@ -33,7 +33,7 @@ repeatable step sequence against a mapped site is a **workflow**, not a skill.
 ## Add an agent
 
 1. Write `.claude/agents/<name>.md`: frontmatter plus the complete instructions
-   (blueprint: `.claude/agents/agent-name.template.md`).
+   (blueprint: `.claude/agents/agent-name.md.template`).
 2. Add a row to [skills-and-agents.md](skills-and-agents.md).
 3. State required capabilities as *requirements* ("read-only; may write only
    under `sites/<site>/`"). A `tools:` allowlist is that requirement in

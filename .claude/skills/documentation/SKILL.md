@@ -10,9 +10,9 @@ Follow these rules when writing or updating documentation.
 
 Run the 3-question Information Minimalism test (`docs/INFORMATION_MINIMALISM.md`):
 
-1. Does the reader need this? (No → don't write it)
-2. Is it already documented elsewhere? (Yes → reference, don't duplicate)
-3. Will it go stale? (Yes → put it closer to the code)
+1. Would a skilled developer or AI agent need this? (No → don't write it)
+2. Would the reader get it wrong without this text? A wiki reader rebuilds without the code; a reader of comments and `/docs` has the code. (No → don't write it)
+3. Does it duplicate existing content? (Yes → reference, don't duplicate)
 
 ## Placement Rules
 
@@ -37,9 +37,19 @@ Run the 3-question Information Minimalism test (`docs/INFORMATION_MINIMALISM.md`
 3. Update the Last Updated date
 4. Check if index entries still match
 
+## Wiki Pages
+
+A wiki page describes the feature for any platform (`docs/DOCUMENTATION_GUIDELINES.md`, "Structure: Behavior, Rationale, Components"):
+
+1. Sections in the standard order: What It Does, Why It Matters, How It Works, On Screen / After the Session, Caveats, Open Questions, Implementation, Related
+2. No per-OS sections, no class or API names in the behaviour sections; `## Implementation` names **roles** and what only each role knows; a platform quirk goes inline, marked `PLATFORM:`
+3. Diagram what prose makes hard to hold: a state diagram for a lifecycle with more than three states, a flowchart for a decision loop, a flow diagram for data across more than two roles; Mermaid with strokes only, never fills
+4. State current behaviour; history goes to the changelog and the issues, with one linked sentence on why a decision changed
+5. Numbers and limits carry their reason; evidence lives on one page and is linked from the others
+
 ## Sentence Style
 
-These rules decide **whether** and **where** to write. Sentence-level style is not theirs: if a writing skill is installed (e.g. `technical-writing`, `unslop`), apply it to the prose.
+Procedures in docs, skills and agents follow at least the sentence rules in `docs/AGENTS.md`, "Replying to the User". An installed writing skill (e.g. `technical-writing`, `unslop`) can add more rules.
 
 ## Full reference
 
