@@ -350,6 +350,23 @@ class PlainIssues(Case):
                          ["type:documentation", "type:epic", "type:idea", "type:refactor", "type:spike",
                           "type:story", "ui"])
 
+    def test_the_label_column_is_found_by_its_header(self):
+        (self.root / "docs/issue-tracker.md").write_text(
+            "## Labels\n\n| Group | Label | Covers |\n|---|---|---|\n| app | `ui` | screens |\n", encoding="utf-8")
+        code, out = self.run_setup(FakeGitHub(types=ALL_TYPES, labels=["ui"]))
+        self.assertEqual(self.states(out).get("label ui"), "ok", out)
+
+    def test_only_the_first_row_of_a_labels_table_is_its_header(self):
+        tables = {
+            "a data cell says Label": "| Label | Covers |\n|---|---|\n| `ui` | Label |\n| `api` | y |\n",
+            "no closing pipes": "| Label\n|---\n| `ui`\n| `api`\n",
+            "an escaped pipe before the column": "| Group | Label |\n|---|---|\n| a \\| b | `ui` |\n| c | `api` |\n",
+            "a table without a Label header comes first": "| Group |\n|---|\n| x |\n\n| Label |\n|---|\n| `ui` |\n| `api` |\n",
+        }
+        for name, table in tables.items():
+            with self.subTest(name):
+                self.assertEqual(setup.labels_table("## Labels\n\n" + table), ["ui", "api"])
+
     def test_an_unfilled_labels_table_is_manual(self):
         (self.root / "docs/issue-tracker.md").write_text(
             "## Labels\n\n| Label | Wiki pages |\n|---|---|\n| `<feature>` | x |\n", encoding="utf-8")

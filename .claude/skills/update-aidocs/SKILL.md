@@ -1,7 +1,7 @@
 ---
 name: update-aidocs
-description: Update this project's aiDocs standard files from the upstream aiDocs repository. Use when the user asks to update aiDocs or pull the latest standard.
-argument-hint: "[git ref, default: upstream main HEAD]"
+description: Update this project's aiDocs standard files from the upstream aiDocs repository. Use when the user asks to update aiDocs or pull the latest standard. Takes the newest release by default.
+argument-hint: "[release tag or git ref, default: newest release]"
 ---
 
 Pull upstream changes of the aiDocs standard into this project without touching anything the project owns.
@@ -14,7 +14,7 @@ Every shipped file classifies into exactly one of:
 
 | Class | Files | On update |
 |-------|-------|-----------|
-| **Upstream-owned** | UPPERCASE `.md` in `docs/` (incl. `README.md`), `*.template.md` / `*.template`, upstream-shipped files under `.claude/`, tool scripts and `docs/tools/standard-set.json` | apply changes |
+| **Upstream-owned** | UPPERCASE `.md` in `docs/` (incl. `README.md`), `*.template.md` / `*.template`, upstream-shipped files under `.claude/`, tool scripts, `docs/tools/.gitignore` and `docs/tools/standard-set.json` | apply changes |
 | **Project-owned** | Filled template copies (`issue-tracker.md`, `wiki.md`, `skills-and-agents.md`, `tools/jobs.md`, ...), `docs/project-index.md`, project's own docs/skills/agents, `docs/.aidocs-version` | never touch |
 
 **Workflow copies.** `docs/tools/tracker-in-progress.yml` and `docs/tools/docs-lint.yml` are upstream-owned, but the copies under `.github/workflows/` are project-owned. Never touch them. When either upstream file changed, say so in the report so the user can re-copy it.
@@ -25,7 +25,18 @@ Every shipped file classifies into exactly one of:
 
 1. **Read the stamp** — `docs/.aidocs-version` holds `commit:` (the adopted upstream sha), `source:`, `updated:` and a `declined:` line for each file the project chose not to have. The format is in the [setup skill](../setup/SKILL.md).
 
-2. **Fetch upstream** — clone the source into a temp dir with full history. New ref = `$ARGUMENTS` or upstream main HEAD. Run the script from the clone, so the newest logic always runs.
+2. **Fetch upstream** — clone the source into a temp dir with full history. Run the script from the clone, so the newest logic always runs. The new ref is:
+
+   | `$ARGUMENTS` | New ref |
+   |--------------|---------|
+   | empty | the newest release: `git -C <clone> tag --list 'v*' --sort=-v:refname \| grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' \| head -1` |
+   | a release tag, for example `v1.0.0` | that release |
+   | `main` or another git ref | that ref. `main` holds changes that are not released |
+
+   Releases are the tags `v<major>.<minor>.<patch>` of the upstream repository. Each has release notes on the upstream release page. Tell the user which release the project gets, and name it in the report. Two cases stop the run before the plan:
+
+   - **No release tag found** (the command prints nothing): the clone has no full history, or `source:` names a repository without releases. Clone again with full history, or ask the user for a ref.
+   - **The stamp is ahead of the new ref** (`git -C <clone> merge-base --is-ancestor <new> <stamp commit>` succeeds and the two differ): the project took `main` after that release. An update would downgrade it. Tell the user and stop, or take `main` again if the user says so.
 
 3. **Apply the migration map first.** These upstream renames and retirements must be treated as lineage, not as a plain delete+add:
 

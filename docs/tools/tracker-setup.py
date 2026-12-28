@@ -96,7 +96,7 @@ VIEWS = [
 ]
 
 VARIABLE = "TRACKER_PROJECT"
-SECRET = "PROJECT_TOKEN"
+SECRET_NAME = "PROJECT_TOKEN"
 WORKFLOW_FILE = ".github/workflows/tracker-in-progress.yml"
 
 
@@ -222,15 +222,17 @@ class Finding(NamedTuple):
 
 def labels_table(text):
     section = re.search(r"(?ms)^## Labels[ \t]*$(.*?)(?=^## |\Z)", text)
-    labels, in_table = [], False
+    labels, in_table, column = [], False, None
     for line in (section.group(1) if section else "").splitlines():
         if not line.startswith("|"):
             in_table = False
             continue
-        cell = line.split("|")[1].strip()
-        if cell == "Label":
-            in_table = True
-        elif in_table and cell.strip("-: "):
+        cells = [cell.strip() for cell in re.split(r"(?<!\\)\|", line.strip().strip("|"))]
+        if not in_table:
+            in_table, column = True, cells.index("Label") if "Label" in cells else None
+            continue
+        cell = cells[column] if column is not None and column < len(cells) else ""
+        if cell.strip("-: "):
             labels += [name for name in re.findall(r"`([^`]+)`", cell) or [cell]
                        if not name.startswith("<")]
     return labels
@@ -462,10 +464,10 @@ def workflow_file_check():
 
 
 def secret_check(repo):
-    item = f"secret {SECRET}"
+    item = f"secret {SECRET_NAME}"
     for path in (f"repos/{repo}/actions/secrets", f"repos/{repo}/actions/organization-secrets"):
         result = run_gh("api", "--paginate", path, "--jq", ".secrets[].name")
-        if result.returncode == 0 and SECRET in result.stdout.split():
+        if result.returncode == 0 and SECRET_NAME in result.stdout.split():
             return Finding(item, "ok")
     return Finding(item, "manual", "store a token that can write the board (issue-tracker.md, Board script)")
 

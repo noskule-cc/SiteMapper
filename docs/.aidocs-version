@@ -1,4 +1,4 @@
-commit: 53953d47184cfd5f20833ffa0977e5b81aa74edc
+commit: 7dd4d7abaa3a01aefb90a0cc343c42a078cafca0
 source: https://github.com/noskule-cc/aiDocs
 updated: 2026-12-28
 declined: docs/installation.md | setup is two pip install lines and lives in USAGE.md; a separate page would duplicate it

@@ -15,6 +15,7 @@
     "docs/INDEX.md",
     "docs/INFORMATION_MINIMALISM.md",
     "docs/README.md",
+    "docs/tools/.gitignore",
     "docs/tools/STANDARD_JOBS.md",
     "docs/tools/check-docs.py",
     "docs/tools/check-issues.py",
