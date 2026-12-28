@@ -71,6 +71,12 @@ The retired key `safe_to_submit_forms` fails `check.py`.
   logs in by itself, and is decided by the run's lead site. The runner's gate,
   `serve.py`, `mcp_server.py` and `run.py <workflow> --preflight [--json]` all read it; the
   CLI form prints it and exits 0 whatever the outcome.
+- **One recorded run per lock key on an instance.** `run.py` holds the key for
+  as long as a recorded run runs, whoever started it, and refuses a second one
+  (class `refused`, exit 2, no record). `--trigger schedule` first waits up to a
+  minute. The operating system frees the lock when the process ends. A run
+  without a record takes no lock, so a script step can start a child run on its
+  parent's key.
 - **`trust: verified` grants nothing.** Verified means proven to run, never
   allowed to write. The two axes stay independent.
 
