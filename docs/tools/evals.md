@@ -1,10 +1,11 @@
 # Triage Evals
 
 Eval cases for the documentation system: bug-report-phrased questions with
-ground truth. The `validation-llm` agent runs them against a fresh agent to
-measure whether the docs — especially [feature-map.md](../feature-map.md) —
-route triage to the right entry point. See Triage Eval Mode in
-`.claude/agents/validation-llm.md`.
+ground truth. `/maintain full` gives each question to fresh agents, with and
+without [feature-map.md](../feature-map.md), and the `validation-llm` agent
+scores their answers. This measures whether the docs — especially the feature
+map — route triage to the right entry point. See Triage evals in
+`.claude/skills/maintain/SKILL.md`.
 
 ## Case Format
 

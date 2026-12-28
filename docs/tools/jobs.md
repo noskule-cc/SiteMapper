@@ -1,9 +1,9 @@
 # Jobs
 
-Runnable tasks for keeping the repo healthy. This is the central registry —
-check here to see what is available before writing something new. `/maintain`
-dispatches from this table; add project jobs here with their trigger class,
-never to the skill.
+The project's own jobs and its Cycle-End Binding. The jobs the aiDocs standard
+ships are in [STANDARD_JOBS.md](STANDARD_JOBS.md). Check both before writing
+something new. `/maintain` dispatches from both tables; add project jobs here
+with their trigger class, never to the skill.
 
 Per [code-over-llm.md](../code-over-llm.md): a job that can run mechanically is a
 script; only jobs needing judgement are skills or agents.
@@ -18,12 +18,11 @@ calendar date:
   closes, run `/maintain full`. There are no releases, tags or sprints to bind
   to. See [issue-tracker.md](../issue-tracker.md).
 
-## Available Jobs
+## Project Jobs
 
 | Job | Command | Trigger class | Runs when |
 |-----|---------|---------------|-----------|
 | [Repo consistency checks](#repo-consistency-checks) | `python scripts/check.py [--root <maps>]` | per-change | any change, before committing (also runs in CI) |
-| [Check docs (mechanical)](#check-docs) | `python docs/tools/check-docs.py` | per-change | any doc or feature-map change |
 | [Regenerate views](#regenerate-views) | `python scripts/inventory.py [--root <maps>]` | per-change | a site, page, workflow or project was added or removed |
 | [Headless workflow run](#headless-workflow-run) | `python scripts/run.py <workflow> --param k=v` | per-change | a deterministic workflow changed |
 | [Runner tests](#runner-tests) | `python -m unittest discover tests` | per-change | `scripts/run.py` changed (also runs in CI) |
@@ -33,8 +32,6 @@ calendar date:
 | [Map drift check](#map-drift-check) | `/verify-map <site>` | on demand | a workflow step failed to find a mapped element |
 | [Deterministic UI test](#deterministic-ui-test) | `/test <workflow>` | per-change | a deterministic workflow changed |
 | [Map repair](#map-repair) | `/repair <workflow>` | on demand | a headless run failed and degraded `trust` to `broken` |
-| [Validate docs (judgment)](#validate-docs) | Invoke `validation-docs` agent | cycle-end | docs/ or wiki changed since last run |
-| [Triage evals](#triage-evals) | Invoke `validation-llm` agent (Triage Eval Mode) | cycle-end | feature-map, evals, or routing docs changed since last run |
 
 **Trigger classes:**
 
@@ -79,15 +76,6 @@ Mechanical checks over the YAML tree and the docs, non-zero exit on failure
 | `inventory` / `overview` / `lib_tree` | generated views out of date | `python scripts/inventory.py` |
 
 CI runs the same checks on every push, plus the headless runner smoke test.
-
-### Check docs
-
-Structural checks of the aiDocs doc set: link resolution (case-sensitive),
-orphan pages, index consistency, agent/skill registration, template hygiene,
-feature-map entry-point resolution.
-
-1. Run `python docs/tools/check-docs.py`
-2. Exit code non-zero on errors; warnings don't fail the build
 
 ### Regenerate views
 
@@ -154,25 +142,6 @@ plus, where the run is worth keeping, a run folder in the runs store.
 **map** (never the workflow, never a weakened assert), re-runs, and restores
 `trust`. `mapped_at` far behind reality plus repeated repairs on one page means
 re-map the page (`/map-site`), not another patch.
-
-### Validate docs
-
-Judgment checks a script can't do: duplicated knowledge, stale content, wiki
-structure, file focus.
-
-1. Invoke the `validation-docs` agent (auto-discovered from `.claude/agents/`)
-2. Its instructions run `check-docs.py` first, then the judgment checklist
-3. Output: report with issues to fix
-
-### Triage evals
-
-Routing-effectiveness test: bug-report-phrased questions from
-[evals.md](evals.md) run against a fresh agent, scored on landing at the
-expected entry point (with and without `feature-map.md`).
-
-1. Invoke the `validation-llm` agent — Triage Eval Mode runs when
-   `tools/evals.md` exists
-2. Output: hit-rate report per mode, misses diagnosed with navigation traces
 
 ## Runs retention
 

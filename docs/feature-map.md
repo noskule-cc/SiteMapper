@@ -15,6 +15,8 @@ that is derivable from eight filenames.
 - **No file inventories** — they rot fast and duplicate grep. Trace from the
   entry point.
 - Behavior and rationale live on the wiki feature page — link, never restate.
+- How to launch and drive the dashboard lives in the
+  [`verify` skill](../.claude/skills/verify/SKILL.md) — link, never restate.
 - Entry points must be grep-able identifiers; `docs/tools/check-docs.py` fails
   when one no longer resolves in the source tree.
 

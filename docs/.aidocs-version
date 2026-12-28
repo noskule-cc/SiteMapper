@@ -1,3 +1,8 @@
-commit: 62cf85d5630364846daae4e57eeb0644b8f2607b
+commit: 53953d47184cfd5f20833ffa0977e5b81aa74edc
 source: https://github.com/noskule-cc/aiDocs
-updated: 2026-09-19
+updated: 2026-12-28
+declined: docs/installation.md | setup is two pip install lines and lives in USAGE.md; a separate page would duplicate it
+declined: docs/testing.md | the test surface is check.py, check-docs.py, the tests/ suite and the CI smoke run, registered in docs/tools/jobs.md and STANDARD_JOBS.md
+declined: docs/release.md | nothing is released: no tags, packages or GitHub releases
+declined: docs/changelog.md | no release history to keep; closed issues plus git log are the record
+declined: docs/tools/tracker-in-progress.yml | plain GitHub issues, no Projects board
