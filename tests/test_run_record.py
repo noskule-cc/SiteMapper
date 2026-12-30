@@ -47,6 +47,7 @@ STEPS = {
     "person": "    - action: human\n      description: a person approves",
     "broken": "    - action: script\n      script: missing.py",
     "wrong": QUICK + "\n    - action: assert\n      element: out\n      expect: {equals: other}",
+    "brief": "    - action: script\n      script: wait.py\n      value: \"3\"",
 }
 
 
@@ -132,6 +133,55 @@ class RunRecordTest(unittest.TestCase):
         self.assertEqual(run["pid"], proc.pid)
         self.assertNotIn("finished_at", run)
         self.assertEqual(run["files"], ["run.yaml"])
+
+    def start_holder(self, workflow: str) -> subprocess.Popen:
+        proc = subprocess.Popen(runner(self.root, self.runs, workflow, "--record"), env=self.env,
+                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        self.addCleanup(proc.wait)
+        self.addCleanup(proc.kill)
+        self.wait_for_running(proc)
+        return proc
+
+    def test_the_record_carries_the_preflight_lock_key_in_index_and_run_yaml(self):
+        self.assertEqual(self.run_to_end("quick", "--record").returncode, 0)
+
+        first, final = index_lines(self.runs)
+        self.assertEqual((first["lock_key"], final["lock_key"]), ("fixture/-", "fixture/-"))
+        self.assertEqual(run_yaml(self.runs, final["run_id"])["lock_key"], "fixture/-")
+
+    def test_a_second_run_on_a_held_key_is_refused_and_writes_no_record(self):
+        self.start_holder("slow")
+        before = index_lines(self.runs)
+
+        proc = self.run_to_end("quick", "--record", "--json")
+
+        result = json.loads(proc.stdout)
+        self.assertEqual((proc.returncode, result["class"]), (2, "refused"), proc.stderr)
+        self.assertIn("lock 'fixture/-' is held", result["error"])
+        self.assertEqual(index_lines(self.runs), before)
+
+    def test_a_killed_holder_frees_its_key(self):
+        holder = self.start_holder("slow")
+        holder.kill()
+        holder.wait()
+
+        self.assertEqual(self.run_to_end("quick", "--record").returncode, 0)
+
+    def test_a_scheduled_run_waits_for_a_short_holder(self):
+        self.start_holder("brief")
+
+        proc = self.run_to_end("quick", "--record", "--trigger", "schedule")
+
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        ends = {line["workflow"]: line for line in index_lines(self.runs)}
+        self.assertGreaterEqual(ends["quick"]["started_at"], ends["brief"]["finished_at"])
+
+    def test_a_run_without_record_ignores_a_held_key(self):
+        self.start_holder("slow")
+
+        proc = self.run_to_end("quick")
+
+        self.assertEqual(proc.returncode, 0, proc.stderr)
 
     def test_run_stopping_at_a_person_step_ends_waiting(self):
         proc = self.run_to_end("person", "--record")

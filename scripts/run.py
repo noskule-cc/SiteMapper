@@ -31,6 +31,7 @@ import contextlib
 import dataclasses
 import datetime as _dt
 import functools
+import hashlib
 import json
 import os
 import re
@@ -1854,34 +1855,42 @@ def run_workflow(root: Path, projects: Path, name: str, cli_params: dict, headed
                     persona=persona, pre_authorized=set(pre_authorized) | consented,
                     learn_shape=learn_shape)
 
-    result = {
-        "workflow": workflow.get("name", name),
-        "site": primary,
-        "tier": tier,
-        "status": "passed",
-        "class": "ok",
-        "next": "",
-        "started_at": utc_now(),
-        "finished_at": "",
-        "parameters": dict(bindings.params),
-        "fixtures": dict(bindings.fixtures),
-        "captures": {},
-        "assertions": [],
-        "evidence": [],
-        "error": "",
-    }
+    def new_result() -> dict:
+        return {
+            "workflow": workflow.get("name", name),
+            "site": primary,
+            "tier": tier,
+            "status": "passed",
+            "class": "ok",
+            "next": "",
+            "started_at": utc_now(),
+            "finished_at": "",
+            "parameters": dict(bindings.params),
+            "fixtures": dict(bindings.fixtures),
+            "captures": {},
+            "assertions": [],
+            "evidence": [],
+            "error": "",
+        }
+
+    # Only a recorded run takes the lock: a script step may start an unrecorded
+    # child run on its parent's key, which must not refuse itself.
     if not record and workflow.get("rollback") != "snapshot":
+        result = new_result()
         execute(runner, workflow, bindings, wf_path, primary, result)
         return result, None
-    recorder = RunRecord(runs, owner, trigger, result)
-    runner.downloads = recorder.folder / "downloads"
-    recorder.start(result)
-    try:
-        execute(runner, workflow, bindings, wf_path, primary, result)
-        recorder.finish(result)
-    except BaseException as exc:
-        recorder.stopped(result, exc)
-        raise
+    wait_s = SCHEDULE_LOCK_WAIT_S if trigger == "schedule" else 0.0
+    with run_lock(runs, tree.instance_name(), pre.lock_key, wait_s):
+        result = new_result()
+        recorder = RunRecord(runs, owner, trigger, pre.lock_key, result)
+        runner.downloads = recorder.folder / "downloads"
+        recorder.start(result)
+        try:
+            execute(runner, workflow, bindings, wf_path, primary, result)
+            recorder.finish(result)
+        except BaseException as exc:
+            recorder.stopped(result, exc)
+            raise
     return result, recorder.folder
 
 
@@ -2083,11 +2092,51 @@ if os.name == "nt":
     def _lock(fh, locked: bool):
         fh.seek(0)
         msvcrt.locking(fh.fileno(), msvcrt.LK_LOCK if locked else msvcrt.LK_UNLCK, 1)
+
+    def _try_lock(fh) -> bool:
+        fh.seek(0)
+        try:
+            msvcrt.locking(fh.fileno(), msvcrt.LK_NBLCK, 1)
+        except OSError:
+            return False
+        return True
 else:
     import fcntl
 
     def _lock(fh, locked: bool):
         fcntl.flock(fh, fcntl.LOCK_EX if locked else fcntl.LOCK_UN)
+
+    def _try_lock(fh) -> bool:
+        try:
+            fcntl.flock(fh, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError:
+            return False
+        return True
+
+
+# A scheduled run has nobody to start it again, so it outlasts a short holder.
+SCHEDULE_LOCK_WAIT_S = 60.0
+
+
+@contextlib.contextmanager
+def run_lock(runs: Path, instance: str, lock_key: str, wait_s: float = 0.0):
+    """Hold the instance's lock on a key for one recorded run. The operating system
+    frees it when the process ends, however it ends, so a crash leaves no stale lock."""
+    name = (re.sub(r"[^A-Za-z0-9._+-]", "_", lock_key)[:80] + "."
+            + hashlib.sha1(lock_key.encode("utf-8")).hexdigest()[:8])
+    path = runs / tree.LIB / ".locks" / f"{instance}.{name}.lock"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(path, "a+b") as fh:
+        deadline = time.monotonic() + wait_s
+        while not _try_lock(fh):
+            if time.monotonic() >= deadline:
+                raise RunError(f"lock '{lock_key}' is held by another run on this instance",
+                               "refused", "run {workflow} again when that run has ended")
+            time.sleep(0.2)
+        try:
+            yield
+        finally:
+            _lock(fh, False)
 
 
 @contextlib.contextmanager
@@ -2130,7 +2179,7 @@ def write_atomic(path: Path, text: str):
 
 
 INDEX_KEYS = ("owner", "workflow", "tier", "instance", "started_at", "finished_at",
-              "status", "answered_by", "answered_at", "trigger", "pid", "headline",
+              "status", "answered_by", "answered_at", "trigger", "pid", "lock_key", "headline",
               "trust_change", "failure_class")
 ANSWERED = ("passed", "failed")
 
@@ -2208,8 +2257,9 @@ def _finish_locked(runs: Path, instance: str, index, run_id: str, status: str, b
 
 
 class RunRecord:
-    def __init__(self, runs: Path, owner: Owner, trigger: str, result: dict):
+    def __init__(self, runs: Path, owner: Owner, trigger: str, lock_key: str, result: dict):
         self.runs, self.owner, self.trigger = runs, owner, trigger
+        self.lock_key = lock_key
         self.instance = tree.instance_name()
         self.run_id = run_id_of(result, self.instance)
         self.folder = runs / tree.LIB / owner.name / self.run_id
@@ -2229,6 +2279,7 @@ class RunRecord:
             "status": result["status"],
             "trigger": self.trigger,
             "pid": os.getpid(),
+            "lock_key": self.lock_key,
             "keep": ("keep" if result.get("trust_change")
                      else str(self.owner.project.get("keep") or tree.DEFAULT_KEEP)),
         }
